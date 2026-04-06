@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Twinkle Drop Mobile</title>
+
+<style>
+body{
+  margin:0;
+  background:#111;
+  color:#fff;
+  text-align:center;
+  font-family:sans-serif;
+}
+
+h2{margin:10px;}
+
+#info{margin:5px;}
+
+canvas{
+  width:95vw;
+  height:auto;
+  max-width:420px;
+  background:#fff;
+  border-radius:10px;
+}
+
+button{
+  width:80vw;
+  max-width:300px;
+  font-size:22px;
+  padding:12px;
+  margin:10px;
+  border:none;
+  border-radius:10px;
+  background:#00c853;
+  color:#fff;
+}
+</style>
+</head>
+
+<body>
+
+<h2>Twinkle Drop</h2>
+<p id="info"></p>
+
+<canvas id="game" width="350" height="500"></canvas><br>
+<button onclick="drop()">DROP</button>
+
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+
+const COLS=5;
+const ROWS=10;
+const SIZE=50;
+
+const SYMBOLS=["🍒","🔔","🍀","💎","⭐"];
+const VALUES={"🍒":10,"🔔":20,"🍀":30,"💎":50,"⭐":80};
+const WILD="W";
+
+let grid=Array.from({length:ROWS},()=>Array(COLS).fill(null));
+let ice=Array.from({length:ROWS},()=>Array(COLS).fill(false));
+
+let medals=100;
+let free=0;
+
+function draw(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  for(let y=0;y<ROWS;y++){
+    for(let x=0;x<COLS;x++){
+      ctx.strokeRect(x*SIZE,y*SIZE,SIZE,SIZE);
+
+      if(grid[y][x]){
+        ctx.font="28px sans-serif";
+        ctx.fillText(grid[y][x],x*SIZE+10,y*SIZE+35);
+      }
+
+      if(ice[y][x]){
+        ctx.fillStyle="rgba(0,200,255,0.3)";
+        ctx.fillRect(x*SIZE,y*SIZE,SIZE,SIZE);
+        ctx.fillStyle="#000";
+      }
+    }
+  }
+
+  document.getElementById("info").innerText=
+  "Medals:"+medals+" Free:"+free;
+}
+
+function drop(){
+  if(free<=0 && medals<=0)return;
+
+  let x=Math.floor(Math.random()*COLS);
+  let y=0;
+
+  while(y<ROWS-1 && !grid[y+1][x]) y++;
+
+  let sym=Math.random()<0.1?WILD:SYMBOLS[Math.floor(Math.random()*SYMBOLS.length)];
+  grid[y][x]=sym;
+
+  if(Math.random()<0.2) ice[y][x]=true;
+
+  resolve();
+
+  if(free>0)free--;
+  else medals--;
+
+  draw();
+}
+
+function resolve(){
+  let visited={};
+  let score=0;
+
+  for(let y=0;y<ROWS;y++){
+    for(let x=0;x<COLS;x++){
+      let sym=grid[y][x];
+      if(!sym||visited[y+"-"+x])continue;
+
+      let stack=[[x,y]];
+      let group=[];
+      visited[y+"-"+x]=true;
+
+      while(stack.length){
+        let [cx,cy]=stack.pop();
+        group.push([cx,cy]);
+
+        [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{
+          let nx=cx+dx,ny=cy+dy;
+          if(nx>=0&&nx<COLS&&ny>=0&&ny<ROWS){
+            if(!visited[ny+"-"+nx]&&grid[ny][nx]==sym){
+              visited[ny+"-"+nx]=true;
+              stack.push([nx,ny]);
+            }
+          }
+        });
+      }
+
+      if(group.length>=3){
+        score+=VALUES[sym]||0;
+
+        group.forEach(([gx,gy])=>{
+          if(!ice[gy][gx]) grid[gy][gx]=null;
+          else ice[gy][gx]=false;
+        });
+      }
+    }
+  }
+
+  medals+=score;
+
+  // 落下処理
+  for(let x=0;x<COLS;x++){
+    for(let y=ROWS-1;y>=0;y--){
+      if(!grid[y][x]){
+        for(let k=y-1;k>=0;k--){
+          if(grid[k][x]){
+            grid[y][x]=grid[k][x];
+            grid[k][x]=null;
+            break;
+          }
+        }
+      }
+    }
+  }
+}
+
+draw();
+</script>
+
+</body>
+</html>
